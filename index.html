@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flashcards Semana 1 - Comunicación</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, #e8f5e8 0%, #d4edda 50%, #c3e6cb 100%);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #2d5a2d;
+            overflow-x: hidden;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 15px;
+            font-size: 2em;
+            background: rgba(255,255,255,0.8);
+            padding: 10px 25px;
+            border-radius: 25px;
+            box-shadow: 0 5px 20px rgba(40,167,69,0.3);
+            color: #155724;
+        }
+        .progress {
+            width: min(90vw, 500px);
+            height: 8px;
+            background: rgba(255,255,255,0.7);
+            border-radius: 10px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #28a745, #20c997);
+            width: 0%;
+            transition: width 0.3s ease;
+            border-radius: 10px;
+        }
+        .flashcard-container {
+            perspective: 1200px;
+            width: min(90vw, 550px);
+            height: 400px;
+            margin-bottom: 25px;
+        }
+        .flashcard {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.8s cubic-bezier(0.25,0.46,0.45,0.94);
+        }
+        .flashcard.flipped {
+            transform: rotateY(180deg);
+        }
+        .side {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 25px;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(40,167,69,0.4);
+            border: 4px solid;
+            overflow: hidden;
+        }
+        .front {
+            background: linear-gradient(145deg, rgba(248,255,248,0.9), #e8f5e8);
+            border-color: #28a745;
+        }
+        .back {
+            background: linear-gradient(145deg, #d4edda, rgba(195,230,203,0.95));
+            border-color: #20c997;
+            transform: rotateY(180deg);
+        }
+        .icon {
+            font-size: 4em;
+            margin-bottom: 15px;
+            opacity: 0.8;
+        }
+        .side h2 {
+            margin: 0 0 15px 0;
+            font-size: 1.4em;
+            line-height: 1.5;
+            color: #155724;
+        }
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 15px;
+            max-width: min(90vw, 600px);
+            width: 100%;
+        }
+        button {
+            padding: 15px 20px;
+            font-size: 1em;
+            font-weight: 600;
+            border: none;
+            border-radius: 20px;
+            background: linear-gradient(135deg, #28a745, #20c997);
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 6px 20px rgba(40,167,69,0.5);
+        }
+        button:hover:not(:disabled) {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 10px 30px rgba(40,167,69,0.7);
+        }
+        button:disabled {
+            background: #adb5bd;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .btn-random { background: linear-gradient(135deg, #20c997, #17a2b8); }
+        .btn-reset { background: linear-gradient(135deg, #ffc107, #fd7e14); }
+        .btn-audio { background: linear-gradient(135deg, #6f42c1, #6610f2); }
+        @media (max-width: 600px) {
+            .flashcard-container { height: 320px; }
+            .side { padding: 20px; }
+            .side h2 { font-size: 1.2em; }
+            .icon { font-size: 3em; }
+            button { padding: 12px 15px; font-size: 0.95em; }
+        }
+    </style>
+</head>
+<body>
+    <h1 class="header">🗣️ Flashcards Semana 1<br><small>Comunicación Interpersonal</small></h1>
+    <div class="progress"><div class="progress-bar" id="progress"></div></div>
+    <div class="flashcard-container">
+        <div class="flashcard" id="card">
+            <div class="side front">
+                <div class="icon">🗣️</div>
+                <h2 id="front-text">¡Bienvenido! Presiona Voltear</h2>
+            </div>
+            <div class="side back">
+                <div class="icon">✅</div>
+                <h2 id="back-text"></h2>
+            </div>
+        </div>
+    </div>
+    <div class="controls">
+        <button id="prev" disabled>← Anterior</button>
+        <button id="flip">🔄 Voltear</button>
+        <button id="next">Siguiente →</button>
+        <button id="random" class="btn-random">🎲 Aleatorio</button>
+        <button id="reset" class="btn-reset">🔄 Reset</button>
+        <button id="audio" class="btn-audio">🔊 Leer</button>
+    </div>
+
+    <script>
+        const flashcards = [
+            {"front": "¿Cómo define Fernández López (2016) el proceso de comunicación?", "back": "Un proceso complejo marcado por factores como la cultura, cercanía y estados de ánimo, donde existen elementos comunes que permiten la interacción entre personas.", "icon": "🗣️"},
+            {"front": "¿Cuál es la condición fundamental para lograr el pilar de la claridad en la comunicación presencial?", "back": "Hacer coincidir el mensaje verbal con el lenguaje no verbal (gestos, miradas y posturas), ya que este último representa entre el 70% y el 90% del peso comunicativo.", "icon": "👀"},
+            {"front": "¿Qué caracteriza a una persona que utiliza la escucha activa?", "back": "Demuestra una escucha afectiva atendiendo señales verbales y no verbales, valorando el mensaje del emisor y preparando una respuesta coherente tras procesar la información.", "icon": "👂"},
+            {"front": "¿Cuál es la función del elemento 'situación' en el modelo de comunicación de Hymes?", "back": "Se refiere a la localización espacial, temporal y psicosocial donde se desarrolla el evento comunicativo.", "icon": "📍"},
+            {"front": "¿Qué diferencia a las Normas de interacción de las Normas de interpretación según Hymes?", "back": "Las de interacción regulan quién habla y cómo se toma la palabra; las de interpretación son marcos de referencia para entender mensajes indirectos o implícitos.", "icon": "⚖️"},
+            {"front": "En una relación de tipo Simétrica, ¿cuál es la tendencia conductual de los participantes?", "back": "Los participantes tienden a igualar su conducta recíproca basándose en la igualdad, como ocurre entre amigos, hermanos o colegas de igual jerarquía.", "icon": "🤝"},
+            {"front": "¿Qué caracteriza a una relación Complementaria o asimétrica?", "back": "Existe una disparidad donde la conducta de un participante complementa la del otro, estableciendo posiciones de superioridad (primaria) e inferioridad (secundaria).", "icon": "⚡"},
+            {"front": "¿A qué se refiere el fenómeno de escalada simétrica?", "back": "Ocurre cuando se pierde la estabilidad en una relación simétrica y surge una competencia o rivalidad donde uno intenta imponerse y el otro busca equilibrar la relación.", "icon": "📈"},
+            {"front": "¿Cuáles son los tres objetivos básicos que puede tener un mensaje?", "back": "Informar (aclarar ideas de forma objetiva), Persuadir/Disuadir (buscar adhesión o cambio de conducta) y Motivar (generar satisfacción y entusiasmo).", "icon": "🎯"},
+            {"front": "Dentro del modelo de Hymes, ¿qué abarca el elemento Instrumentos?", "back": "Incluye el canal utilizado (oral, escrito, visual), las variedades del habla (registro culto, coloquial) y el uso del lenguaje no verbal (proxémico, kinésico).", "icon": "🔧"},
+            {"front": "¿Qué impacto han tenido las TIC en el entorno comunicativo actual?", "back": "Han transformado las relaciones eliminando distancias físicas, permitiendo interacciones en línea antes que en persona y mediando aspectos sociales a través de medios digitales.", "icon": "💻"},
+            {"front": "¿En qué consiste el componente psicosocial del contexto comunicativo?", "back": "Se refiere a la carga psicológica y las dinámicas sociales que rodean la interacción y que influyen en cómo se interpreta el mensaje.", "icon": "🧠"},
+            {"front": "Según el material, ¿qué conductas facilitan la comunicación interpersonal en el ámbito laboral?", "back": "Actividades orientadas al problema y no a la persona, como pedir colaboración, mostrar igualdad, sentir empatía e indagar con interés genuino.", "icon": "💼"},
+            {"front": "Para asegurar la claridad, ¿qué pregunta se sugiere hacer al receptor tras expresar una idea?", "back": "Se sugiere preguntar al interlocutor: «¿Qué entendió?», para verificar que el mensaje fue decodificado correctamente.", "icon": "❓"},
+            {"front": "¿Qué elementos socioculturales definen a los Participantes en el modelo de Hymes?", "back": "Incluye características como edad, sexo, estatus, bagaje de conocimientos, imagen, territorio y el tipo de relación (jerárquica o entre iguales).", "icon": "👥"}
+        ];
+        let currentIndex = 0;
+        let isFlipped = false;
+        let shuffled = false;
+
+        const elements = {
+            progress: document.getElementById('progress'),
+            front: document.getElementById('front-text'),
+            back: document.getElementById('back-text'),
+            iconFront: document.querySelector('.front .icon'),
+            iconBack: document.querySelector('.back .icon'),
+            card: document.getElementById('card'),
+            prev: document.getElementById('prev'),
+            next: document.getElementById('next'),
+            flip: document.getElementById('flip'),
+            random: document.getElementById('random'),
+            reset: document.getElementById('reset'),
+            audio: document.getElementById('audio')
+        };
+
+        function loadCard() {
+            const card = flashcards[currentIndex];
+            elements.front.textContent = card.front;
+            elements.back.textContent = card.back;
+            elements.iconFront.textContent = card.icon || '🗣️';
+            elements.iconBack.textContent = '✅';
+            elements.prev.disabled = currentIndex === 0;
+            elements.next.disabled = currentIndex === flashcards.length - 1;
+            elements.progress.style.width = `${((currentIndex + 1) / flashcards.length) * 100}%`;
+            if (isFlipped) toggleFlip();
+            speak(card.front);
+        }
+
+        function toggleFlip() {
+            isFlipped = !isFlipped;
+            elements.card.classList.toggle('flipped', isFlipped);
+            elements.flip.textContent = isFlipped ? '🔄 Voltear' : '🔄 Voltear';
+        }
+
+        function shuffle() {
+            shuffled = true;
+            for (let i = flashcards.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [flashcards[i], flashcards[j]] = [flashcards[j], flashcards[i]];
+            }
+            currentIndex = 0;
+            loadCard();
+        }
+
+        function resetDeck() {
+            shuffled = false;
+            currentIndex = 0;
+            loadCard();
+        }
+
+        function speak(text) {
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'es-ES';
+                utterance.rate = 0.9;
+                speechSynthesis.speak(utterance);
+            }
+        }
+
+        elements.flip.onclick = toggleFlip;
+        elements.prev.onclick = () => { if (currentIndex > 0) { currentIndex--; loadCard(); } };
+        elements.next.onclick = () => { if (currentIndex < flashcards.length - 1) { currentIndex++; loadCard(); } };
+        elements.random.onclick = shuffle;
+        elements.reset.onclick = resetDeck;
+        elements.audio.onclick = () => speak(flashcards[currentIndex].front);
+
+        loadCard();
+    </script>
+</body>
+</html>
